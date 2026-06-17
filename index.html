@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Andrew - Fiszki + 把</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;font-family:"Segoe UI",Arial,sans-serif;color:#172033;
+  background:
+    linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,.78)),
+    url("https://images.unsplash.com/photo-1519197924294-4ba991a11128?auto=format&fit=crop&w=1600&q=80");
+  background-size:cover;background-position:center;
+}
+.screen{display:none;min-height:100vh;padding:26px}
+.active{display:flex}
+.center{align-items:center;justify-content:center;text-align:center}
+.card{
+  width:min(1080px,96vw);background:rgba(255,255,255,.94);border-radius:28px;padding:28px;
+  box-shadow:0 18px 48px rgba(0,0,0,.18)
+}
+h1{font-size:clamp(42px,8vw,82px);margin:0 0 12px}
+h2{font-size:clamp(30px,5vw,50px);margin:0 0 12px}
+p{font-size:19px;line-height:1.5}
+button{
+  border:0;border-radius:16px;padding:13px 21px;margin:7px;font-size:18px;font-weight:800;
+  cursor:pointer;background:#2563eb;color:white;box-shadow:0 7px 18px rgba(37,99,235,.24)
+}
+button:hover{transform:translateY(-1px)}
+button.secondary{background:#475569}
+button.green{background:#16a34a}
+.topbar{
+  width:min(1120px,96vw);margin:0 auto 16px;display:flex;justify-content:space-between;
+  align-items:center;gap:10px;flex-wrap:wrap
+}
+.pill{
+  background:rgba(255,255,255,.92);border-radius:999px;padding:10px 16px;font-weight:800;
+  box-shadow:0 4px 14px rgba(0,0,0,.08)
+}
+.main{width:min(1120px,96vw);margin:auto}
+.hanzi{font-size:clamp(48px,8vw,82px);font-weight:900;margin:8px 0}
+.pinyin{font-size:clamp(24px,4vw,38px);color:#475569;margin-bottom:18px}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.option{
+  background:white;border:3px solid #dbeafe;color:#172033;border-radius:18px;padding:18px;
+  font-size:20px;font-weight:800;cursor:pointer;min-height:70px
+}
+.option.correct{border-color:#16a34a;background:#dcfce7}
+.option.wrong{border-color:#dc2626;background:#fee2e2}
+.feedback{min-height:35px;margin-top:16px;font-size:21px;font-weight:900}
+.questionBox{
+  background:#f8fafc;border:2px dashed #94a3b8;border-radius:22px;padding:17px;margin:12px 0
+}
+.original{font-size:clamp(25px,4vw,40px);font-weight:900;margin:5px 0}
+.note{font-size:16px;color:#64748b}
+.answerArea,.wordBank{
+  min-height:88px;background:rgba(255,255,255,.86);border:3px solid #cbd5e1;border-radius:20px;
+  padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0
+}
+.answerArea.ok{border-color:#16a34a;background:#dcfce7}
+.answerArea.bad{border-color:#dc2626;background:#fee2e2}
+.tile{
+  user-select:none;background:white;border:2px solid #93c5fd;border-radius:14px;padding:11px 15px;
+  font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.08)
+}
+.hidden{visibility:hidden}
+@media(max-width:680px){.options{grid-template-columns:1fr}.screen{padding:15px}.card{padding:19px}.tile{font-size:20px}}
+</style>
+</head>
+<body>
+
+<section id="cover" class="screen active center">
+  <div class="card">
+    <h1>Welcome Andrew</h1>
+    <p>Chiński: fiszki + konstrukcja <b>把</b></p>
+    <p class="note">Interfejs po polsku. Pytania są losowe i bez powtórek.</p>
+    <button onclick="startFlashcards()">Start: Fiszki</button>
+    <button onclick="startBaGame()" class="green">Start: 把 Challenge</button>
+  </div>
+</section>
+
+<section id="flash" class="screen">
+  <div class="main">
+    <div class="topbar">
+      <div class="pill">Etap 1: Fiszki</div>
+      <div class="pill" id="flashProgress"></div>
+      <div class="pill" id="flashScore"></div>
+    </div>
+    <div class="card center" style="margin:auto">
+      <div class="hanzi" id="flashHanzi"></div>
+      <div class="pinyin" id="flashPinyin"></div>
+      <div class="options" id="flashOptions"></div>
+      <div class="feedback" id="flashFeedback"></div>
+      <button id="flashNext" onclick="nextFlashcard()" style="display:none">Następne</button>
+      <button onclick="goHome()" class="secondary">Menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="ba" class="screen">
+  <div class="main">
+    <div class="topbar">
+      <div class="pill">Etap 2: 把 Challenge</div>
+      <div class="pill" id="baLevel"></div>
+      <div class="pill" id="baProgress"></div>
+      <div class="pill" id="baScore"></div>
+    </div>
+    <div class="card" style="margin:auto">
+      <p><b>Instrukcja:</b> Przepisz zdanie używając konstrukcji <b>把</b>. Klikaj kafelki w dobrej kolejności.</p>
+      <div class="questionBox">
+        <div class="note">Zdanie podstawowe:</div>
+        <div class="original" id="baOriginal"></div>
+      </div>
+      <div class="note">Twoja odpowiedź:</div>
+      <div id="answerArea" class="answerArea"></div>
+      <div class="note">Kafelki:</div>
+      <div id="wordBank" class="wordBank"></div>
+      <div class="feedback" id="baFeedback"></div>
+      <button onclick="checkBa()">Sprawdź</button>
+      <button onclick="resetBaTiles()" class="secondary">Reset</button>
+      <button id="baNext" onclick="nextBa()" class="green" style="display:none">Następne</button>
+      <button onclick="goHome()" class="secondary">Menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="finish" class="screen center">
+  <div class="card">
+    <h2 id="finishTitle">Koniec!</h2>
+    <p id="finishText"></p>
+    <button onclick="goHome()">Menu</button>
+  </div>
+</section>
+
+<script>
+const vocab = [
+  {hanzi:"童年", pinyin:"tóngnián", pl:"dzieciństwo"},
+  {hanzi:"懷念", pinyin:"huáiniàn", pl:"tęsknić za przeszłością"},
+  {hanzi:"稅金", pinyin:"shuìjīn", pl:"podatek"},
+  {hanzi:"折磨", pinyin:"zhémó", pl:"tortura / dręczyć"},
+  {hanzi:"藝術", pinyin:"yìshù", pl:"sztuka"},
+  {hanzi:"運氣", pinyin:"yùnqi", pl:"szczęście / fortuna"},
+  {hanzi:"壞", pinyin:"huài", pl:"zepsuty / zły"},
+  {hanzi:"植物", pinyin:"zhíwù", pl:"roślina"},
+  {hanzi:"熱帶", pinyin:"rèdài", pl:"tropikalny"},
+  {hanzi:"棕欖樹", pinyin:"zōnglǎnshù", pl:"palma"},
+  {hanzi:"椰子", pinyin:"yēzi", pl:"kokos"},
+  {hanzi:"曬", pinyin:"shài", pl:"wystawiać na słońce"},
+  {hanzi:"黃昏", pinyin:"huánghūn", pl:"zmierzch / zachód słońca"},
+  {hanzi:"街道", pinyin:"jiēdào", pl:"ulica"},
+  {hanzi:"浪漫", pinyin:"làngmàn", pl:"romantyczny"},
+  {hanzi:"家鄉", pinyin:"jiāxiāng", pl:"rodzinne strony"},
+  {hanzi:"值得", pinyin:"zhíde", pl:"warto / godny"},
+  {hanzi:"撞", pinyin:"zhuàng", pl:"uderzyć / zderzyć się"},
+  {hanzi:"親", pinyin:"qīn", pl:"pocałować"},
+  {hanzi:"地", pinyin:"dì", pl:"ziemia / grunt"},
+  {hanzi:"政府", pinyin:"zhèngfǔ", pl:"rząd"},
+  {hanzi:"見手青", pinyin:"jiànshǒuqīng", pl:"gatunek grzyba"},
+  {hanzi:"迷幻菇", pinyin:"míhuàngū", pl:"grzyby halucynogenne"},
+  {hanzi:"討論", pinyin:"tǎolùn", pl:"dyskutować"},
+  {hanzi:"拳頭", pinyin:"quántou", pl:"pięść"},
+  {hanzi:"太極拳", pinyin:"tàijíquán", pl:"tai chi"}
+];
+
+const baQuestions = [
+  // Lv1: basic 15
+  {lv:"Lv1", o:"我吃了蘋果。", a:["我","把","蘋果","吃","了"]},
+  {lv:"Lv1", o:"他喝了咖啡。", a:["他","把","咖啡","喝","了"]},
+  {lv:"Lv1", o:"她買了手機。", a:["她","把","手機","買","了"]},
+  {lv:"Lv1", o:"我關上門了。", a:["我","把","門","關","上","了"]},
+  {lv:"Lv1", o:"他打開窗戶了。", a:["他","把","窗戶","打","開","了"]},
+  {lv:"Lv1", o:"我放下書了。", a:["我","把","書","放","下","了"]},
+  {lv:"Lv1", o:"她拿回錢了。", a:["她","把","錢","拿","回來","了"]},
+  {lv:"Lv1", o:"我寄出了信。", a:["我","把","信","寄","出去","了"]},
+  {lv:"Lv1", o:"他撕掉紙了。", a:["他","把","紙","撕","掉","了"]},
+  {lv:"Lv1", o:"我刪除了照片。", a:["我","把","照片","刪除","了"]},
+  {lv:"Lv1", o:"她鎖上門了。", a:["她","把","門","鎖","上","了"]},
+  {lv:"Lv1", o:"我貼上郵票了。", a:["我","把","郵票","貼","上","了"]},
+  {lv:"Lv1", o:"他撞了桌子。", a:["他","把","桌子","撞","了"]},
+  {lv:"Lv1", o:"我親了貓。", a:["我","把","貓","親","了"]},
+  {lv:"Lv1", o:"他握緊拳頭了。", a:["他","把","拳頭","握","緊","了"]},
+
+  // Lv2: result complements 15
+  {lv:"Lv2", o:"我寫完作業了。", a:["我","把","作業","寫","完","了"]},
+  {lv:"Lv2", o:"她洗好了衣服。", a:["她","把","衣服","洗","好","了"]},
+  {lv:"Lv2", o:"我整理好房間了。", a:["我","把","房間","整理","好","了"]},
+  {lv:"Lv2", o:"他修好了電腦。", a:["他","把","電腦","修","好","了"]},
+  {lv:"Lv2", o:"我賣掉車子了。", a:["我","把","車子","賣","掉","了"]},
+  {lv:"Lv2", o:"他搬走桌子了。", a:["他","把","桌子","搬","走","了"]},
+  {lv:"Lv2", o:"我擦乾眼鏡了。", a:["我","把","眼鏡","擦","乾","了"]},
+  {lv:"Lv2", o:"她關掉電視了。", a:["她","把","電視","關","掉","了"]},
+  {lv:"Lv2", o:"我弄丟鑰匙了。", a:["我","把","鑰匙","弄","丟","了"]},
+  {lv:"Lv2", o:"他吃光蛋糕了。", a:["他","把","蛋糕","吃","光","了"]},
+  {lv:"Lv2", o:"我喝光牛奶了。", a:["我","把","牛奶","喝","光","了"]},
+  {lv:"Lv2", o:"她切好了椰子。", a:["她","把","椰子","切","好","了"]},
+  {lv:"Lv2", o:"我曬乾衣服了。", a:["我","把","衣服","曬","乾","了"]},
+  {lv:"Lv2", o:"他弄壞手機了。", a:["他","把","手機","弄","壞","了"]},
+  {lv:"Lv2", o:"我種好了熱帶植物。", a:["我","把","熱帶","植物","種","好","了"]},
+
+  // Lv3: sequence 10
+  {lv:"Lv3", o:"我寫完作業以後，才睡覺。", a:["我","把","作業","寫","完","以後","才","睡覺"]},
+  {lv:"Lv3", o:"他吃完飯以後，就出門了。", a:["他","把","飯","吃","完","以後","就","出門","了"]},
+  {lv:"Lv3", o:"她整理好資料以後，再討論。", a:["她","把","資料","整理","好","以後","再","討論"]},
+  {lv:"Lv3", o:"我看完電影以後，才回家。", a:["我","把","電影","看","完","以後","才","回家"]},
+  {lv:"Lv3", o:"他洗好車以後，就去上班。", a:["他","把","車","洗","好","以後","就","去","上班"]},
+  {lv:"Lv3", o:"我收好行李以後，再叫計程車。", a:["我","把","行李","收","好","以後","再","叫","計程車"]},
+  {lv:"Lv3", o:"她準備好禮物以後，才去朋友家。", a:["她","把","禮物","準備","好","以後","才","去","朋友","家"]},
+  {lv:"Lv3", o:"我走完那條街以後，就看到黃昏。", a:["我","把","那","條","街","走","完","以後","就","看到","黃昏"]},
+  {lv:"Lv3", o:"他練完太極拳以後，才吃晚餐。", a:["他","把","太極拳","練","完","以後","才","吃","晚餐"]},
+  {lv:"Lv3", o:"我討論完這個問題以後，再做決定。", a:["我","把","這個","問題","討論","完","以後","再","做","決定"]},
+
+  // Lv4: longer challenge 10
+  {lv:"Lv4", o:"我逛了一遍百貨公司，才找到自己喜歡的東西。", a:["我","把","百貨公司","逛","了","一遍","才","找到","自己","喜歡","的","東西"]},
+  {lv:"Lv4", o:"我整理完家鄉的照片以後，突然很懷念童年。", a:["我","把","家鄉","的","照片","整理","完","以後","突然","很","懷念","童年"]},
+  {lv:"Lv4", o:"政府修改完稅金制度以後，很多人開始討論新的規定。", a:["政府","把","稅金","制度","修改","完","以後","很多人","開始","討論","新","的","規定"]},
+  {lv:"Lv4", o:"他練了十年太極拳以後，才發現身體放鬆比力量重要。", a:["他","把","太極拳","練","了","十年","以後","才","發現","身體","放鬆","比","力量","重要"]},
+  {lv:"Lv4", o:"她走遍浪漫的街道以後，才找到那家咖啡店。", a:["她","把","浪漫","的","街道","走","遍","以後","才","找到","那","家","咖啡店"]},
+  {lv:"Lv4", o:"我曬乾椰子以後，才把它帶回家。", a:["我","把","椰子","曬","乾","以後","才","把","它","帶","回家"]},
+  {lv:"Lv4", o:"他吃完見手青以後，開始討論迷幻菇。", a:["他","把","見手青","吃","完","以後","開始","討論","迷幻菇"]},
+  {lv:"Lv4", o:"我看完那場藝術展以後，覺得門票很值得。", a:["我","把","那","場","藝術展","看","完","以後","覺得","門票","很","值得"]},
+  {lv:"Lv4", o:"他走完那塊地以後，決定買下來種植物。", a:["他","把","那","塊","地","走","完","以後","決定","買","下來","種","植物"]},
+  {lv:"Lv4", o:"壞運氣折磨了我一整天，但是我還是完成了工作。", a:["我","把","工作","完成","了","雖然","壞","運氣","折磨","了","我","一整天"]}
+];
+
+const distractors = ["昨天","今天","明天","非常","老師","朋友","學校","漂亮","開心","不","也","都","在","去","來","想","可以","應該","如果","因為","所以","但是","或者","浪漫","政府","街道","運氣","藝術","太極拳","才","就","再","以後","以前","結果","發現","開始","知道","覺得","討論","童年","家鄉","椰子","稅金","植物","拳頭","地","黃昏","值得","親","撞"];
+
+let flashDeck=[],flashIndex=0,flashScore=0;
+let baDeck=[],baIndex=0,baScore=0,currentBa=null,selected=[];
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function goHome(){showScreen("cover")}
+
+function startFlashcards(){
+  flashDeck=shuffle(vocab);flashIndex=0;flashScore=0;showScreen("flash");renderFlashcard();
+}
+function renderFlashcard(){
+  document.getElementById("flashFeedback").textContent="";
+  document.getElementById("flashNext").style.display="none";
+  document.getElementById("flashProgress").textContent=`${flashIndex+1} / ${flashDeck.length}`;
+  document.getElementById("flashScore").textContent=`Wynik: ${flashScore}`;
+  const q=flashDeck[flashIndex];
+  document.getElementById("flashHanzi").textContent=q.hanzi;
+  document.getElementById("flashPinyin").textContent=q.pinyin;
+  const wrong=shuffle(vocab.filter(v=>v.pl!==q.pl)).slice(0,3).map(v=>v.pl);
+  const opts=shuffle([q.pl,...wrong]);
+  const box=document.getElementById("flashOptions");box.innerHTML="";
+  opts.forEach(opt=>{
+    const div=document.createElement("div");div.className="option";div.textContent=opt;
+    div.onclick=()=>chooseFlash(div,opt,q.pl);box.appendChild(div);
+  });
+}
+function chooseFlash(el,opt,correct){
+  document.querySelectorAll(".option").forEach(o=>o.onclick=null);
+  if(opt===correct){el.classList.add("correct");document.getElementById("flashFeedback").textContent="Dobrze!";flashScore++}
+  else{
+    el.classList.add("wrong");document.getElementById("flashFeedback").textContent=`Poprawna odpowiedź: ${correct}`;
+    document.querySelectorAll(".option").forEach(o=>{if(o.textContent===correct)o.classList.add("correct")});
+  }
+  document.getElementById("flashScore").textContent=`Wynik: ${flashScore}`;
+  document.getElementById("flashNext").style.display="inline-block";
+}
+function nextFlashcard(){
+  flashIndex++;
+  if(flashIndex>=flashDeck.length){
+    document.getElementById("finishTitle").textContent="Fiszki zakończone!";
+    document.getElementById("finishText").textContent=`Twój wynik: ${flashScore} / ${flashDeck.length}`;
+    showScreen("finish");
+  }else renderFlashcard();
+}
+
+function startBaGame(){
+  baDeck=shuffle(baQuestions);baIndex=0;baScore=0;showScreen("ba");renderBa();
+}
+function renderBa(){
+  currentBa=baDeck[baIndex];selected=[];
+  document.getElementById("baLevel").textContent=currentBa.lv;
+  document.getElementById("baProgress").textContent=`${baIndex+1} / ${baDeck.length}`;
+  document.getElementById("baScore").textContent=`Wynik: ${baScore}`;
+  document.getElementById("baOriginal").textContent=currentBa.o;
+  document.getElementById("baFeedback").textContent="";
+  document.getElementById("baNext").style.display="none";
+  const area=document.getElementById("answerArea");area.className="answerArea";area.innerHTML="";
+  renderWordBank();
+}
+function renderWordBank(){
+  const bank=document.getElementById("wordBank");bank.innerHTML="";
+  const extraCount = currentBa.a.length >= 11 ? 5 : 4;
+  const extra=shuffle(distractors.filter(x=>!currentBa.a.includes(x))).slice(0,extraCount);
+  const tiles=shuffle([...currentBa.a,...extra]);
+  tiles.forEach(word=>{
+    const t=document.createElement("div");t.className="tile";t.textContent=word;
+    t.onclick=()=>selectTile(t,word);bank.appendChild(t);
+  });
+}
+function selectTile(tile,word){
+  tile.classList.add("hidden");selected.push({word,tile});drawAnswer();
+}
+function drawAnswer(){
+  const area=document.getElementById("answerArea");area.innerHTML="";
+  selected.forEach((item,idx)=>{
+    const t=document.createElement("div");t.className="tile";t.textContent=item.word;
+    t.onclick=()=>{item.tile.classList.remove("hidden");selected.splice(idx,1);drawAnswer()};
+    area.appendChild(t);
+  });
+}
+function resetBaTiles(){
+  selected.forEach(item=>item.tile.classList.remove("hidden"));selected=[];
+  const area=document.getElementById("answerArea");area.innerHTML="";area.className="answerArea";
+  document.getElementById("baFeedback").textContent="";document.getElementById("baNext").style.display="none";
+}
+function checkBa(){
+  const user=selected.map(x=>x.word).join(" ");
+  const correct=currentBa.a.join(" ");
+  const area=document.getElementById("answerArea");
+  if(user===correct){
+    area.className="answerArea ok";document.getElementById("baFeedback").textContent="Dobrze!";baScore++;
+  }else{
+    area.className="answerArea bad";document.getElementById("baFeedback").textContent=`Poprawna odpowiedź: ${correct}`;
+  }
+  document.getElementById("baScore").textContent=`Wynik: ${baScore}`;
+  document.getElementById("baNext").style.display="inline-block";
+}
+function nextBa(){
+  baIndex++;
+  if(baIndex>=baDeck.length){
+    document.getElementById("finishTitle").textContent="把 Challenge zakończony!";
+    document.getElementById("finishText").textContent=`Twój wynik: ${baScore} / ${baDeck.length}`;
+    showScreen("finish");
+  }else renderBa();
+}
+</script>
+</body>
+</html>
